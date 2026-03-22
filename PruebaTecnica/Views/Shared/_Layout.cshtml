@@ -48,11 +48,11 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
-        // Sistema de detección de inactividad (1 minuto = 60 segundos)
+        // Sistema de detección de inactividad (medio minuto = 30 segundos)
         let tiempoInactividad = 0;
         let advertenciaShown = false;
         let intervaloAdvertencia = null;
-        const TIEMPO_ADVERTENCIA = 50; // Mostrar advertencia a los 50 segundos
+        const TIEMPO_ADVERTENCIA = 30; // Mostrar advertencia a los 30 segundos
         const TIEMPO_EXPIRACION = 60; // Expira a los 60 segundos
 
         // Reiniciar contador cuando hay actividad
@@ -62,16 +62,34 @@
         document.addEventListener('scroll', resetearInactividad);
 
         function resetearInactividad() {
+            // RESETEO INMEDIATO Y SÍNCRONO - esto previene la condición de carrera
+            const hadAdvertencia = advertenciaShown;
+
+            // Resetear PRIMERO el contador ANTES de cualquier otra cosa
             tiempoInactividad = 0;
 
-            // Si se mueve durante la advertencia, cancelarla y cerrar el popup
-            if (advertenciaShown) {
-                advertenciaShown = false;
+            console.log('[RESET] Contador reseteado a 0, había advertencia:', hadAdvertencia);
+
+            // Si había advertencia activa, NO cerrar el popup
+            // Solo limpiar el intervalo interno del contador de advertencia
+            if (hadAdvertencia) {
                 if (intervaloAdvertencia) {
                     clearInterval(intervaloAdvertencia);
                     intervaloAdvertencia = null;
                 }
-                Swal.close();
+
+                // NO cerramos el Swal - dejamos que el usuario haga clic en el botón
+                console.log('[RESET] Contador reseteado, popup permanece abierto');
+
+                // Actualizar el mensaje del Swal para indicar que hay actividad
+                try {
+                    Swal.update({
+                        html: `Se detectó actividad. Tu sesión permanece activa.<br>Haz clic en <strong>"Mantener sesión activa"</strong> para continuar.`,
+                        icon: 'info'
+                    });
+                } catch (e) {
+                    console.log('[RESET] No se pudo actualizar Swal');
+                }
             }
         }
 
@@ -79,14 +97,21 @@
         setInterval(function() {
             tiempoInactividad++;
 
-            // Mostrar advertencia a los 50 segundos
+            // Log cada 10 segundos para no saturar la consola
+            if (tiempoInactividad % 10 === 0) {
+                console.log(`[TIMER] Inactividad: ${tiempoInactividad}s, Advertencia activa: ${advertenciaShown}`);
+            }
+
+            // Mostrar advertencia a los 30 segundos
             if (tiempoInactividad >= TIEMPO_ADVERTENCIA && !advertenciaShown) {
+                console.log('[TIMER] Mostrando advertencia de expiración');
                 advertenciaShown = true;
                 mostrarAdvertenciaExpiracion();
             }
 
-            // Auto-logout a los 60 segundos
-            if (tiempoInactividad >= TIEMPO_EXPIRACION) {
+            // Auto-logout a los 60 segundos SOLO si no hay advertencia activa
+            if (tiempoInactividad >= TIEMPO_EXPIRACION && !advertenciaShown) {
+                console.log('[TIMER] Tiempo expirado, redirigiendo a login');
                 window.location.href = '/Login/Index';
             }
         }, 1000);
@@ -95,16 +120,32 @@
             let segundosRestantes = TIEMPO_EXPIRACION - tiempoInactividad;
 
             intervaloAdvertencia = setInterval(() => {
+                if (!advertenciaShown) {
+                    // Si ya se canceló, limpiar este intervalo
+                    clearInterval(intervaloAdvertencia);
+                    intervaloAdvertencia = null;
+                    return;
+                }
+
                 segundosRestantes--;
                 if (segundosRestantes <= 0) {
                     clearInterval(intervaloAdvertencia);
                     intervaloAdvertencia = null;
+                    advertenciaShown = false;
                     Swal.close();
+                    window.location.href = '/Login/Index';
                     return;
                 }
-                Swal.update({
-                    html: `Tu sesión expirará en <strong>${segundosRestantes}</strong> segundos por inactividad.`
-                });
+
+                try {
+                    Swal.update({
+                        html: `Tu sesión expirará en <strong>${segundosRestantes}</strong> segundos por inactividad.`
+                    });
+                } catch (e) {
+                    // Si falla el update, limpiar
+                    clearInterval(intervaloAdvertencia);
+                    intervaloAdvertencia = null;
+                }
             }, 1000);
 
             Swal.fire({
@@ -118,17 +159,23 @@
                 cancelButtonColor: '#dc3545',
                 allowOutsideClick: false
             }).then((result) => {
+                console.log('[SWAL] Callback ejecutado, isConfirmed:', result.isConfirmed, 'isDismissed:', result.isDismissed);
+
                 if (intervaloAdvertencia) {
                     clearInterval(intervaloAdvertencia);
                     intervaloAdvertencia = null;
                 }
 
+                // Resetear el estado de advertencia
+                advertenciaShown = false;
+
                 if (result.isConfirmed) {
-                    // Renovar sesión
+                    // Usuario hizo clic en "Mantener sesión activa"
+                    console.log('[SWAL] Usuario confirmó mantener sesión');
+                    tiempoInactividad = 0;
+
                     fetch('/Home/RenovarSesion', { method: 'POST' })
                         .then(() => {
-                            tiempoInactividad = 0;
-                            advertenciaShown = false;
                             Swal.fire({
                                 icon: 'success',
                                 title: '¡Sesión renovada!',
@@ -136,9 +183,13 @@
                                 timer: 2000,
                                 showConfirmButton: false
                             });
+                        })
+                        .catch(() => {
+                            console.log('[SWAL] Error al renovar sesión en backend');
                         });
                 } else if (result.isDismissed) {
-                    // Redirigir al login
+                    // Usuario hizo clic en "Cerrar sesión"
+                    console.log('[SWAL] Usuario canceló, cerrando sesión');
                     window.location.href = '/Login/Index';
                 }
             });
