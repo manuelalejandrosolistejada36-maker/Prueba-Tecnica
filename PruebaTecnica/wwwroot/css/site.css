@@ -1,0 +1,47 @@
+/* fondo de la página */
+body {
+    background-color: #f4f7f6;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* el cuadro del Login */
+.login-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    background: white;
+    padding: 2.5rem;
+}
+
+/* título */
+.login-title {
+    color: #333;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+}
+
+/* inputs */
+.form-control {
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid #ddd;
+}
+
+    .form-control:focus {
+        box-shadow: 0 0 0 0.25 disposable rgba(13, 110, 253, 0.25);
+        border-color: #0d6efd;
+    }
+
+/* botón principal */
+.btn-primary {
+    border-radius: 8px;
+    padding: 12px;
+    font-weight: 600;
+    background-color: #003366 !important;
+    border: none;
+    transition: 0.3s;
+}
+
+    .btn-primary:hover {
+        background-color: #002244 !important;
+    }

@@ -1,0 +1,100 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Iniciar Sesión - Ceplan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/css/site.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+    <body>
+        <div class="container d-flex justify-content-center align-items-center vh-100">
+            <div class="col-md-4">
+                <div class="login-card text-center">
+                    <div class="mb-4">
+                        <img src="https://www.ceplan.gob.pe/wp-content/uploads/2018/11/logo-ceplan.png" 
+                             alt="Logo Ceplan" style="max-width: 200px;">
+                    </div>
+                    <h3 class="login-title">Iniciar Sesión</h3>
+                
+                    <form asp-action="Entrar" method="post">
+                        <div class="mb-3 text-start">
+                            <label class="form-label fw-bold">Correo Electrónico</label>
+                            <input type="email" name="correo" class="form-control" placeholder="ejemplo@correo.com" required />
+                        </div>
+                    
+                        <div class="mb-4 text-start">
+                            <label class="form-label fw-bold">Contraseña</label>
+                            <input type="password" name="clave" class="form-control" placeholder="••••••••" required />
+                        </div>
+
+                        <button type="submit" id="btnIngresar" class="btn btn-primary w-100 mb-2">
+                            <span id="textBtn">Ingresar</span>
+                            <span id="spinnerBtn" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        </button>
+                    
+                        <div class="mt-3">
+                            <a href="#" class="text-decoration-none text-muted small">¿Olvidaste tu contraseña?</a>
+                        </div>
+                    </form>
+                </div>
+                <p class="text-center mt-4 text-muted small">&copy; 2026 Prueba Técnica - Manuel Alejandro</p>
+            </div>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <script>
+                @if (ViewBag.SegundosRestantes != null && ViewBag.SegundosRestantes > 0)
+                {
+                    <text>
+                    let segundosRestantes = @ViewBag.SegundosRestantes;
+
+                    const intervalo = setInterval(() => {
+                        if (segundosRestantes > 0) {
+                            segundosRestantes--;
+                            Swal.update({
+                                text: `Cuenta bloqueada por exceso de intentos. Intente en ${segundosRestantes} segundos.`
+                            });
+                        } else {
+                            clearInterval(intervalo);
+                            Swal.close();
+                            location.reload(); // Recarga la página cuando termina el bloqueo
+                        }
+                    }, 1000);
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Atención',
+                        text: `Cuenta bloqueada por exceso de intentos. Intente en ${segundosRestantes} segundos.`,
+                        confirmButtonColor: '#0056b3',
+                        allowOutsideClick: false,
+                        showConfirmButton: false
+                    });
+                    </text>
+                }
+                else
+                {
+                    <text>
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Atención',
+                        text: '@ViewBag.Error',
+                        confirmButtonColor: '#0056b3'
+                    });
+                    </text>
+                }
+            </script>
+        }
+
+        <script>
+            document.querySelector('form').onsubmit = function() {
+                document.getElementById('textBtn').innerText = 'Validando...';
+                document.getElementById('spinnerBtn').classList.remove('d-none');
+                document.getElementById('btnIngresar').disabled = true;
+            };
+        </script>
+    </body>
+</html>

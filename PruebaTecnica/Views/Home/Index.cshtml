@@ -1,0 +1,20 @@
+﻿@{
+    ViewData["Title"] = "Panel Principal";
+}
+
+<div class="text-center mt-5">
+    <div class="p-5 mb-4 bg-light rounded-3 border shadow-sm">
+        <div class="container-fluid py-5">
+            <h1 class="display-5 fw-bold text-primary">¡Bienvenido, Manuel Alejandro!</h1>
+            <p class="col-md-8 fs-4 mx-auto text-muted">
+                Has ingresado correctamente al Sistema de Gestión de Prueba Técnica.
+                Tu conexión con SQL Server y la lógica de bloqueo de 5 intentos están activas.
+            </p>
+            <hr class="my-4">
+            <div class="d-flex justify-content-center gap-3">
+                <a class="btn btn-outline-primary btn-lg" href="#">Ver Reportes</a>
+                <a asp-controller="Login" asp-action="Index" class="btn btn-danger btn-lg">Cerrar Sesión</a>
+            </div>
+        </div>
+    </div>
+</div>

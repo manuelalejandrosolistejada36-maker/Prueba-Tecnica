@@ -1,0 +1,149 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - PruebaTecnica</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/PruebaTecnica.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Portal Ceplan</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2026 - PruebaTecnica - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // Sistema de detección de inactividad (1 minuto = 60 segundos)
+        let tiempoInactividad = 0;
+        let advertenciaShown = false;
+        let intervaloAdvertencia = null;
+        const TIEMPO_ADVERTENCIA = 50; // Mostrar advertencia a los 50 segundos
+        const TIEMPO_EXPIRACION = 60; // Expira a los 60 segundos
+
+        // Reiniciar contador cuando hay actividad
+        document.addEventListener('mousemove', resetearInactividad);
+        document.addEventListener('keypress', resetearInactividad);
+        document.addEventListener('click', resetearInactividad);
+        document.addEventListener('scroll', resetearInactividad);
+
+        function resetearInactividad() {
+            tiempoInactividad = 0;
+
+            // Si se mueve durante la advertencia, cancelarla y cerrar el popup
+            if (advertenciaShown) {
+                advertenciaShown = false;
+                if (intervaloAdvertencia) {
+                    clearInterval(intervaloAdvertencia);
+                    intervaloAdvertencia = null;
+                }
+                Swal.close();
+            }
+        }
+
+        // Verificar inactividad cada segundo
+        setInterval(function() {
+            tiempoInactividad++;
+
+            // Mostrar advertencia a los 50 segundos
+            if (tiempoInactividad >= TIEMPO_ADVERTENCIA && !advertenciaShown) {
+                advertenciaShown = true;
+                mostrarAdvertenciaExpiracion();
+            }
+
+            // Auto-logout a los 60 segundos
+            if (tiempoInactividad >= TIEMPO_EXPIRACION) {
+                window.location.href = '/Login/Index';
+            }
+        }, 1000);
+
+        function mostrarAdvertenciaExpiracion() {
+            let segundosRestantes = TIEMPO_EXPIRACION - tiempoInactividad;
+
+            intervaloAdvertencia = setInterval(() => {
+                segundosRestantes--;
+                if (segundosRestantes <= 0) {
+                    clearInterval(intervaloAdvertencia);
+                    intervaloAdvertencia = null;
+                    Swal.close();
+                    return;
+                }
+                Swal.update({
+                    html: `Tu sesión expirará en <strong>${segundosRestantes}</strong> segundos por inactividad.`
+                });
+            }, 1000);
+
+            Swal.fire({
+                icon: 'warning',
+                title: '¡Atención!',
+                html: `Tu sesión expirará en <strong>${segundosRestantes}</strong> segundos por inactividad.`,
+                showCancelButton: true,
+                confirmButtonText: 'Mantener sesión activa',
+                cancelButtonText: 'Cerrar sesión',
+                confirmButtonColor: '#003366',
+                cancelButtonColor: '#dc3545',
+                allowOutsideClick: false
+            }).then((result) => {
+                if (intervaloAdvertencia) {
+                    clearInterval(intervaloAdvertencia);
+                    intervaloAdvertencia = null;
+                }
+
+                if (result.isConfirmed) {
+                    // Renovar sesión
+                    fetch('/Home/RenovarSesion', { method: 'POST' })
+                        .then(() => {
+                            tiempoInactividad = 0;
+                            advertenciaShown = false;
+                            Swal.fire({
+                                icon: 'success',
+                                title: '¡Sesión renovada!',
+                                text: 'Puedes seguir trabajando.',
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                        });
+                } else if (result.isDismissed) {
+                    // Redirigir al login
+                    window.location.href = '/Login/Index';
+                }
+            });
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
